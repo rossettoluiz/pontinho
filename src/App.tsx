@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect } from "react";
+import logo from "./assets/2.svg";
 import {
   Play, Users, Wallet, Clock, BookOpen, Plus, X, Check, Trophy,
   UserPlus, Trash2, Pencil, ChevronDown, ChevronUp, ChevronLeft, ArrowRightLeft,
@@ -7,8 +8,11 @@ import {
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import mesaImg from "./assets/monte-reduzido.jpg";
+import CoringaImg from "./assets/coringa-reduzido.jpg";
+import TrincaImg from "./assets/trinca-reduzida.jpg";
 
-const STORAGE_KEY = "pontinho-data-v3";
+const STORAGE_KEY = "pontinho-data-v4";
 
 const DEFAULT_RULES = `# 🃏 Regras do Pontinho
 
@@ -23,7 +27,7 @@ const DEFAULT_RULES = `# 🃏 Regras do Pontinho
 - Usam-se **2 baralhos de 52 cartas** (incluindo os palhaços/jokers).
 - Cada jogador recebe **9 cartas**.
 
-> 🖼️ *[Espaço para imagem: mesa montada — monte de compra, descarte e mão de 9 cartas, com seta indicando sentido anti-horário]*
+![Mesa do jogo](mesa-montada)
 
 ---
 
@@ -35,13 +39,13 @@ const DEFAULT_RULES = `# 🃏 Regras do Pontinho
   - **As 4 cartas do número seguinte** ao da vira, na cor correspondente (2 naipes × 2 baralhos).
 - **Exemplo:** vira = 6 de copas →
   - Espelho = o outro 6 de copas
-  - + os quatro 7 vermelhos (7 de copas × 2, 7 de ouros × 2)
+  - Os quatro 7 vermelhos (7 de copas (×2), 7 de ouros (×2))
   - Total: 5 coringas nessa rodada.
 - Esses 5 coringas só podem ser usados para completar o **meio de uma sequência** (a "gaveta" — veja o item 3). **Não podem** ser usados em trinca.
 - Como as 4 cartas do número seguinte (no exemplo, os 7 vermelhos) se tornam coringas, fica impossível usar uma carta "normal" daquele número/cor em qualquer combinação. Por isso existe o **Palhaço** (joker): ele representa especificamente essa carta (ex.: 7 vermelho) e pode ser usado no lugar dela sempre que ela for necessária — em trinca **ou** sequência. Diferente dos outros coringas, ele não é livre: só vale como essa carta específica.
 - Se o palhaço ficar na mão no fim da rodada, conta o valor da carta que representa (ex.: 7 pontos) — não o valor padrão de coringa.
 
-> 🖼️ *[Espaço para imagem: vira → os 5 coringas da rodada → o palhaço, lado a lado]*
+![Explicação visual dos coringas e do palhaço](Coringa)
 
 ---
 
@@ -62,7 +66,7 @@ const DEFAULT_RULES = `# 🃏 Regras do Pontinho
 
 **Sequências não podem ser desmontadas:** uma vez baixada, não é possível "quebrar" uma sequência para reorganizar as cartas (isso não é o jogo de Mexe-Mexe). Exemplo: existe uma sequência 2-3-4-5-6 na mesa e você tem outro 4 igual; você **não pode** quebrá-la em 2-3-4 e 4-5-6.
 
-> 🖼️ *[Espaço para imagem: comparação trinca x sequência, destacando a gaveta e o limite da família real]*
+![Explicação visual de trinca e sequência](Trinca)
 
 ---
 
@@ -102,7 +106,7 @@ const DEFAULT_RULES = `# 🃏 Regras do Pontinho
 - Quem passar de **100 pontos** perde (estoura).
 - **Entrada de novo jogador (opcional):** se o jogo já começou mas teve poucas rodadas, um jogador novo pode entrar, começando com a pontuação igual à do **pior colocado** da mesa.
 
-> 🖼️ *[Espaço para imagem: tabela de placar / ícone de "estourou"]*`;
+`;
 
 const DEFAULT_FAQ = `# 🃏 FAQ do Pontinho — Dúvidas Frequentes
 ---
@@ -272,6 +276,15 @@ const markdownComponents = {
   table: ({ children }) => <table className="w-full text-xs border-collapse mb-3">{children}</table>,
   th: ({ children }) => <th className="border-b border-stone-200 text-left font-bold text-stone-700 py-1.5 px-2">{children}</th>,
   td: ({ children }) => <td className="border-b border-stone-100 text-stone-600 py-1.5 px-2">{children}</td>,
+  img: ({ src, alt }) => {
+    const localImages = {
+      "mesa-montada": mesaImg,
+      "Coringa": CoringaImg,
+      "Trinca": TrincaImg
+    };
+    const resolved = localImages[src] || src;
+    return <img src={resolved} alt={alt} className="w-full rounded-lg my-2" />;
+  },
 };
 
 export default function PontinhoApp() {
@@ -307,6 +320,9 @@ export default function PontinhoApp() {
   const [lateName, setLateName] = useState("");
   const [latePix, setLatePix] = useState("");
 
+  // cancelar partida
+  const [showCancelMatchModal, setShowCancelMatchModal] = useState(false);
+
   // acerto de contas
   const [showSettleModal, setShowSettleModal] = useState(false);
   const [pendingTxs, setPendingTxs] = useState([]);
@@ -326,7 +342,7 @@ export default function PontinhoApp() {
   async function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setData({ ...defaultData, ...JSON.parse(raw) });
+      if (raw) setData({ ...defaultData, ...JSON.parse(raw), rules: DEFAULT_RULES, faq: DEFAULT_FAQ });
     } catch (e) {}
     setLoaded(true);
   }
@@ -466,6 +482,13 @@ export default function PontinhoApp() {
     setShowLateModal(false);
   }
 
+  // ---------- cancelar partida em andamento ----------
+  function cancelActiveMatch() {
+    persist({ ...data, matches: data.matches.filter((m) => m.status !== "active") });
+    setShowCancelMatchModal(false);
+    openNovaPartida();
+  }
+
   // ---------- fim de partida: 3 ações ----------
   function iniciarNovoJogoMesmosJogadores() {
     const finished = data.matches.find((m) => m.id === justFinished);
@@ -564,6 +587,7 @@ export default function PontinhoApp() {
             acrescentarNovoJogadorFimDePartida={acrescentarNovoJogadorFimDePartida}
             acertarContasFimDePartida={acertarContasFimDePartida}
             goHome={goHome}
+            onCancelMatch={() => setShowCancelMatchModal(true)}
           />
         )}
 
@@ -619,6 +643,9 @@ export default function PontinhoApp() {
       {showSettleModal && (
         <SettleModal txs={pendingTxs} getPlayer={getPlayer} onClose={() => setShowSettleModal(false)} onConfirm={confirmSettle} />
       )}
+      {showCancelMatchModal && (
+        <CancelMatchModal onClose={() => setShowCancelMatchModal(false)} onConfirm={cancelActiveMatch} />
+      )}
     </div>
   );
 }
@@ -631,17 +658,10 @@ function HomeScreen({ data, activeMatch, balances, finishedMatches, onIniciar, o
       <div className="relative bg-stone-900 px-6 pt-10 pb-8 rounded-b-[32px] overflow-hidden">
         <div className="absolute -right-4 -top-6 text-[140px] leading-none text-white/[0.05] select-none pointer-events-none rotate-12">♠</div>
         <div className="absolute -left-6 bottom-0 text-[110px] leading-none text-white/[0.04] select-none pointer-events-none -rotate-12">♦</div>
-        <div className="relative flex items-center gap-2 mb-1">
-          <svg width="28" height="24" viewBox="0 0 36 30" fill="none">
-            <rect x="1" y="4" width="4.5" height="22" rx="2.25" fill="#fff" />
-            <rect x="8.5" y="4" width="4.5" height="22" rx="2.25" fill="#fff" />
-            <rect x="16" y="4" width="4.5" height="22" rx="2.25" fill="#fff" />
-            <rect x="23.5" y="4" width="4.5" height="22" rx="2.25" fill="#fff" />
-            <rect x="-1" y="13" width="34" height="4" rx="2" fill="#fff" transform="rotate(-17 -1 13)" />
-          </svg>
-          <span className="font-extrabold text-2xl text-white tracking-tight">Pontinho</span>
+        <div className="relative flex items-center justify-center -my-6 overflow-hidden">
+          <img src={logo} alt="Pontinho" className="h-40 w-auto" />
         </div>
-        <p className="relative text-sm text-white/50 mb-6">Pontos e bolada da família, sempre em dia.</p>
+        <p className="relative text-sm text-white/50 mb-6">Acompanhamento dos pontos e pagamento das apostas.</p>
         <div className="relative flex gap-2.5">
           <div className="flex-1 bg-white/10 rounded-xl px-3 py-2.5">
             <p className="text-xl font-extrabold text-white tabular-nums">{data.players.length}</p>
@@ -807,7 +827,7 @@ function NovaPartidaScreen({
 function JogoTab({
   data, activeMatch, getPlayer, openRoundModal, openLateModal,
   expandedPlayers, setExpandedPlayers, elimAlert, elimIndex, setElimIndex, setElimAlert,
-  justFinished, iniciarNovoJogoMesmosJogadores, acrescentarNovoJogadorFimDePartida, acertarContasFimDePartida, goHome,
+  justFinished, iniciarNovoJogoMesmosJogadores, acrescentarNovoJogadorFimDePartida, acertarContasFimDePartida, goHome, onCancelMatch,
 }) {
   const finishedBanner = justFinished && data.matches.find((m) => m.id === justFinished);
 
@@ -925,7 +945,7 @@ function JogoTab({
 
   return (
     <div className="space-y-3">
-      <div className="bg-stone-900 -mx-4 -mt-4 px-4 pt-3 pb-4 mb-1">
+      <div className="bg-stone-900 -mx-4 -mt-4 px-6 pt-6 pb-5 mb-1">
         <p className="text-[11px] font-bold text-white/45 uppercase tracking-wider">Rodada {activeMatch.rounds.length + 1}</p>
         <p className="text-xl font-extrabold text-white leading-tight">Partida de hoje</p>
         <div className="flex gap-1.5 items-center text-[13px] text-white/45 mt-0.5">
@@ -947,6 +967,7 @@ function JogoTab({
       <div className="px-4 pt-2 pb-4 space-y-1.5">
         <button onClick={openRoundModal} className="w-full bg-red-600 text-white font-extrabold py-4 rounded-2xl">Nova rodada</button>
         <button onClick={openLateModal} className="w-full bg-transparent text-stone-500 font-semibold py-2 text-[13px]">+ Adicionar jogador</button>
+        <button onClick={onCancelMatch} className="w-full bg-transparent text-stone-400 font-semibold py-2 text-[13px]">Iniciar nova partida</button>
       </div>
     </div>
   );
@@ -1169,11 +1190,78 @@ function RegrasTab({ data, onOpenFaq }) {
 }
 
 function FaqTab({ data }) {
+  const [openKey, setOpenKey] = useState(null);
+
+  function parseFaq(text) {
+    const lines = text.split('\n');
+    const sections = [];
+    let currentSection = null;
+    let currentQuestion = null;
+    let currentAnswer = [];
+
+    function flushQuestion() {
+      if (currentQuestion && currentSection) {
+        currentSection.items.push({ question: currentQuestion, answer: currentAnswer.join('\n').trim() });
+        currentQuestion = null;
+        currentAnswer = [];
+      }
+    }
+    function flushSection() {
+      flushQuestion();
+      if (currentSection && currentSection.items.length > 0) sections.push(currentSection);
+      currentSection = null;
+    }
+
+    for (const line of lines) {
+      if (line.startsWith('## ')) {
+        flushSection();
+        currentSection = { title: line.replace('## ', ''), items: [] };
+      } else if (/^\*\*\d+\./.test(line)) {
+        flushQuestion();
+        currentQuestion = line.replace(/^\*\*/, '').replace(/\*\*$/, '');
+      } else if (currentQuestion) {
+        currentAnswer.push(line);
+      }
+    }
+    flushSection();
+    return sections;
+  }
+
+  const sections = parseFaq(data.faq);
+
   return (
-    <div className="bg-white rounded-xl p-4 shadow-sm">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-        {data.faq}
-      </ReactMarkdown>
+    <div className="space-y-4">
+      {sections.map((section, sIdx) => (
+        <div key={sIdx}>
+          <p className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2 px-1">{section.title}</p>
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden divide-y divide-stone-100">
+            {section.items.map((item, iIdx) => {
+              const key = `${sIdx}-${iIdx}`;
+              const isOpen = openKey === key;
+              return (
+                <div key={iIdx}>
+                  <button
+                    onClick={() => setOpenKey(isOpen ? null : key)}
+                    className="w-full flex items-start justify-between px-4 py-3.5 text-left gap-2"
+                  >
+                    <span className="text-sm font-semibold text-stone-900 flex-1">{item.question}</span>
+                    {isOpen
+                      ? <ChevronUp size={16} className="text-stone-400 flex-shrink-0 mt-0.5" />
+                      : <ChevronDown size={16} className="text-stone-400 flex-shrink-0 mt-0.5" />}
+                  </button>
+                  {isOpen && (
+                    <div className="px-4 pb-4 text-sm text-stone-600 leading-relaxed">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                        {item.answer}
+                      </ReactMarkdown>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -1319,6 +1407,32 @@ function SettleModal({ txs, getPlayer, onClose, onConfirm }) {
         </div>
         <div className="px-6 py-4 flex-shrink-0">
           <button onClick={onConfirm} className="w-full bg-red-600 text-white font-extrabold py-3.5 rounded-2xl">Confirmar acerto</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =================== MODAL: CANCELAR PARTIDA ===================
+function CancelMatchModal({ onClose, onConfirm }) {
+  return (
+    <div className="fixed inset-0 z-20 flex items-end justify-center">
+      <div className="absolute inset-0 bg-black/55" onClick={onClose} />
+      <div className="relative bg-white w-full max-w-md rounded-t-3xl flex flex-col" style={{ animation: "pontinho-slideup 0.25s cubic-bezier(0.32,0.72,0,1)" }}>
+        <div className="px-6 pt-3 pb-3.5 border-b border-stone-100">
+          <div className="w-9 h-1 bg-stone-200 rounded-full mx-auto mb-3.5" />
+          <h3 className="text-lg font-extrabold text-stone-900">Iniciar nova partida?</h3>
+          <p className="text-[13px] text-stone-400 mt-0.5">Esta ação não pode ser desfeita</p>
+        </div>
+        <div className="px-6 py-4">
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+            <p className="text-sm font-semibold text-amber-800">Atenção</p>
+            <p className="text-sm text-amber-700 mt-1">A partida em andamento será <strong>descartada</strong> e não será contabilizada no financeiro. Os jogadores e suas pontuações atuais serão perdidos.</p>
+          </div>
+          <div className="space-y-2">
+            <button onClick={onConfirm} className="w-full bg-red-600 text-white font-extrabold py-3.5 rounded-2xl">Confirmar e iniciar nova</button>
+            <button onClick={onClose} className="w-full bg-stone-100 text-stone-600 font-bold py-3.5 rounded-2xl">Voltar à partida</button>
+          </div>
         </div>
       </div>
     </div>
