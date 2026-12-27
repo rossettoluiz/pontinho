@@ -8,10 +8,10 @@ export class RedeDeSeguranca extends Component<{ children: ReactNode }, { quebro
   render() {
     if (!this.state.quebrou) return this.props.children;
     return (
-      <div className="tela flex flex-col items-center justify-center gap-4 bg-stone-100 p-8 text-center">
-        <p className="text-xl font-extrabold text-stone-900">Algo deu errado</p>
-        <p className="text-sm text-stone-600">Suas partidas estão salvas. Toque abaixo para continuar.</p>
-        <button onClick={() => location.reload()} className="bg-red-600 text-white font-extrabold px-8 py-3.5 rounded-2xl">Reabrir</button>
+      <div className="tela flex flex-col items-center justify-center gap-4 bg-feltro text-feltro-tinta p-8 text-center">
+        <p className="text-[26px] font-extrabold">Algo deu errado</p>
+        <p className="text-xl">Suas partidas estão salvas. Toque abaixo para continuar.</p>
+        <button onClick={() => location.reload()} className="principal max-w-xs">Reabrir</button>
       </div>
     );
   }

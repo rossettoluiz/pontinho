@@ -1,10 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Ellipsis } from "lucide-react";
+import { FundoDeFeltro } from "./componentes/Naipe";
 import { limparRascunho, useDados, type Rascunho } from "./lib/armazenamento";
 import {
   calcularSaldos, calcularTransferencias, criarPartida, desfazerUltimaRodada, ehApostada, emJogo, entrarNaPartida,
-  lancamentosDaPartida, ordemAPartirDoVencedor, quemEmbaralha, registrarRodada, reordenar, uid,
+  lancamentosDaPartida, ordemAPartirDoVencedor, quemEmbaralha, registrarRodada, reordenar, uid, valorDoBolo,
 } from "./lib/jogo";
+import { dinheiro } from "./lib/formato";
+import { naipeDoJogador } from "./lib/naipes";
 import type { Partida, Transferencia } from "./tipos";
 import { Eliminado, RodadaEncerrada, Vencedor } from "./telas/Avisos";
 import { Financeiro } from "./telas/Financeiro";
@@ -13,8 +16,8 @@ import { Inicio } from "./telas/Inicio";
 import { Jogadores } from "./telas/Jogadores";
 import { LancarRodada } from "./telas/LancarRodada";
 import { Mesa } from "./telas/Mesa";
-import { NovaPartida, type Preparo } from "./telas/NovaPartida";
-import { PainelAcerto, PainelDescartar, PainelEntrada, PainelVez } from "./telas/Paineis";
+import { EscolherJogadores, OrdemEAposta, type Preparo } from "./telas/NovaPartida";
+import { PainelAcerto, PainelDescartar, PainelEntrada, PainelMais, PainelVez } from "./telas/Paineis";
 
 // As regras têm um leitor de texto pesado: carregam logo depois da tela inicial, sem atrasá-la.
 const carregarRegras = () => import("./telas/Regras");
@@ -22,11 +25,13 @@ const Regras = lazy(() => carregarRegras().then((m) => ({ default: m.Regras })))
 const Faq = lazy(() => carregarRegras().then((m) => ({ default: m.Faq })));
 
 const TITULOS = {
-  inicio: "", nova: "Nova partida", mesa: "Partida em andamento", jogadores: "Jogadores",
-  financeiro: "Financeiro", historico: "Histórico", regras: "Regras do jogo", faq: "Perguntas Frequentes",
+  inicio: "", nova: "Nova partida", ordem: "Ordem e aposta", mesa: "Partida", jogadores: "Jogadores",
+  financeiro: "Financeiro", historico: "Histórico", regras: "Regras do jogo", faq: "Perguntas frequentes",
 };
 type Tela = keyof typeof TITULOS;
-type PainelAberto = "rodada" | "corrigir" | "vez" | "entrada" | "descartar" | null;
+type PainelAberto = "mais" | "rodada" | "corrigir" | "vez" | "entrada" | "descartar" | null;
+
+const BOTAO_REDONDO = "vidro w-[52px] h-[52px] rounded-full flex items-center justify-center flex-shrink-0";
 
 export default function App() {
   const { dados, atualizar, falhaAoSalvar } = useDados();
@@ -118,43 +123,54 @@ export default function App() {
   }
 
   const eliminado = eliminados[eliminadoAtual];
+  const daRodada = terminada ?? partida;
   const vez = partida && quemEmbaralha(partida);
+  const naMesa = tela === "mesa" ? partida : undefined;
+  const titulo = naMesa ? `Rodada ${naMesa.rounds.length + 1}` : TITULOS[tela];
+  const subtitulo = naMesa ? (ehApostada(naMesa) ? `Bolo de ${dinheiro(valorDoBolo(naMesa))}` : "Sem aposta")
+    : tela === "nova" ? "Quem vai jogar?" : tela === "financeiro" ? "Quem paga e quem recebe" : "";
 
   return (
-    <div className="tela flex flex-col bg-stone-100 text-stone-900 max-w-md mx-auto overflow-hidden">
+    <div className="tela relative isolate flex flex-col text-feltro-tinta max-w-md mx-auto overflow-hidden">
+      <FundoDeFeltro />
       {tela !== "inicio" && (
-        <header className="bg-stone-900 px-1 pb-1 topo-seguro flex items-center flex-shrink-0">
-          <button onClick={voltar} aria-label="Voltar" className="text-white w-12 h-12 flex items-center justify-center"><ChevronLeft size={24} /></button>
-          <h1 className="font-extrabold text-base text-white">{TITULOS[tela]}</h1>
+        <header className="px-4 pb-1.5 topo-seguro flex items-center gap-3 flex-shrink-0">
+          <button onClick={voltar} aria-label="Voltar" className={BOTAO_REDONDO}><ChevronLeft size={27} /></button>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-[25px] leading-tight font-extrabold">{titulo}</h1>
+            {subtitulo && <p className="text-[17px] leading-tight">{subtitulo}</p>}
+          </div>
+          {naMesa && <button onClick={() => setPainel("mais")} aria-label="Mais opções" className={BOTAO_REDONDO}><Ellipsis size={27} /></button>}
         </header>
       )}
       {falhaAoSalvar && (
-        <p role="alert" className="bg-amber-100 text-amber-900 text-sm font-semibold px-4 py-2.5">Não foi possível salvar neste navegador. Se fechar o app agora, os últimos pontos se perdem.</p>
+        <p role="alert" className="bg-[#fff1c9] text-[#5c3b00] text-lg leading-snug font-semibold px-4 py-3">Não foi possível salvar neste navegador. Se fechar o app agora, os últimos pontos se perdem.</p>
       )}
 
       <main ref={rolagem} data-rolagem className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
         {tela === "inicio" && (
           <Inicio
-            jogadores={jogadores.length} partidas={dados.matches.filter((m) => m.status === "finished").length}
             aAcertar={saldos.filter((s) => Math.abs(s.amount) > 0.005).length} temPartida={!!partida}
             onIniciar={() => (partida ? irPara("mesa") : prepararNova())} onJogadores={() => abrir("jogadores")}
             onRegras={() => abrir("regras")} onFinanceiro={() => abrir("financeiro")} onHistorico={() => abrir("historico")}
           />
         )}
         {tela === "nova" && (
-          <NovaPartida jogadores={jogadores} ultimoValor={dados.lastBetValue} preparo={preparo} setPreparo={setPreparo}
-            onComecar={comecar} onNovoJogador={() => abrir("jogadores")} />
+          <EscolherJogadores jogadores={jogadores} preparo={preparo} setPreparo={setPreparo}
+            onContinuar={() => abrir("ordem")} onNovoJogador={() => abrir("jogadores")} />
+        )}
+        {tela === "ordem" && (
+          <OrdemEAposta jogadores={jogadores} ultimoValor={dados.lastBetValue} preparo={preparo} setPreparo={setPreparo} onComecar={comecar} />
         )}
         {tela === "mesa" && partida && (
           <Mesa key={partida.id} partida={partida} nomeDe={nomeDe}
-            onRegistrar={() => setPainel("rodada")} onCorrigir={() => setPainel("corrigir")} onTrocarVez={() => setPainel("vez")}
-            onAdicionar={() => setPainel("entrada")} onDescartar={() => setPainel("descartar")}
+            onRegistrar={() => setPainel("rodada")} onTrocarVez={() => setPainel("vez")}
             onReordenar={(ids) => mudarPartida((m) => reordenar(m, ids))} />
         )}
         {tela === "mesa" && !partida && !terminada && (
           <div className="flex flex-col items-center gap-3 py-20 text-center">
-            <p className="text-stone-500 text-sm">Nenhuma partida em andamento</p>
-            <button onClick={() => irPara("inicio")} className="text-red-600 font-bold text-sm p-3">Voltar ao início</button>
+            <p className="text-xl">Nenhuma partida em andamento</p>
+            <button onClick={() => irPara("inicio")} className="vidro secundario max-w-xs">Voltar ao início</button>
           </div>
         )}
         {tela === "jogadores" && (
@@ -170,7 +186,7 @@ export default function App() {
         )}
         {tela === "financeiro" && <Financeiro saldos={saldos} nomeDe={nomeDe} onAcertar={() => setAcerto(calcularTransferencias(saldos))} />}
         {tela === "historico" && <Historico partidas={dados.matches.filter((m) => m.status === "finished")} acertos={dados.settlements} nomeDe={nomeDe} />}
-        <Suspense fallback={<p className="p-8 text-center text-sm text-stone-500">Carregando...</p>}>
+        <Suspense fallback={<p className="p-8 text-center text-xl">Carregando...</p>}>
           {tela === "regras" && <Regras onFaq={() => abrir("faq")} />}
           {tela === "faq" && <Faq />}
         </Suspense>
@@ -178,6 +194,7 @@ export default function App() {
 
       {tela === "mesa" && terminada && !eliminado && (
         <Vencedor partida={terminada} nome={terminada.winnerId ? nomeDe(terminada.winnerId) : "Sem vencedor"}
+          naipe={naipeDoJogador(terminada, terminada.winnerId ?? "")}
           onDeNovo={() => comecar(
             terminada.participants.map((p) => p.playerId),
             { apostada: ehApostada(terminada), valor: terminada.betValue },
@@ -188,11 +205,11 @@ export default function App() {
           onAcertar={() => { setTerminadaId(null); irPara("financeiro"); }} onSair={() => { setTerminadaId(null); irPara("inicio"); }} />
       )}
       {tela === "mesa" && partida && encerrada && !eliminado && vez && (
-        <RodadaEncerrada numero={partida.rounds.length} bateu={nomeDe(partida.rounds.at(-1)?.winnerId ?? "")} embaralha={nomeDe(vez)}
+        <RodadaEncerrada numero={partida.rounds.length} bateu={nomeDe(partida.rounds.at(-1)?.winnerId ?? "")} embaralha={nomeDe(vez)} naipe={naipeDoJogador(partida, vez)}
           onContinuar={() => setEncerrada(false)} onTrocar={() => setPainel("vez")} />
       )}
-      {eliminado && (
-        <Eliminado nome={nomeDe(eliminado.playerId)} pontos={eliminado.score} posicao={eliminadoAtual + 1} total={eliminados.length}
+      {eliminado && daRodada && (
+        <Eliminado nome={nomeDe(eliminado.playerId)} naipe={naipeDoJogador(daRodada, eliminado.playerId)} pontos={eliminado.score} posicao={eliminadoAtual + 1} total={eliminados.length}
           onContinuar={() => (eliminadoAtual + 1 < eliminados.length ? setEliminadoAtual((i) => i + 1) : setEliminados([]))} />
       )}
 
@@ -203,6 +220,10 @@ export default function App() {
           linhas={emJogo(base).filter((p) => !ultima || p.playerId in ultima.scores).map((p) => ({ id: p.playerId, nome: nomeDe(p.playerId), antes: p.score }))}
           onFechar={() => { if (aCorrigir) limparRascunho(); setPainel(null); }}
           onSalvar={(pontos, bateuId) => salvarRodada(base, pontos, bateuId)} />
+      )}
+      {painel === "mais" && partida && (
+        <PainelMais rodadasFeitas={partida.rounds.length} onFechar={() => setPainel(null)}
+          onCorrigir={() => setPainel("corrigir")} onAdicionar={() => setPainel("entrada")} onDescartar={() => setPainel("descartar")} />
       )}
       {painel === "vez" && partida && (
         <PainelVez partida={partida} atual={vez} nomeDe={nomeDe} onFechar={() => setPainel(null)}

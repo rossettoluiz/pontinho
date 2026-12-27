@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from "react";
-import { ChevronDown, Shuffle } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { ListaArrastavel } from "../componentes/ListaArrastavel";
+import { Naipe } from "../componentes/Naipe";
 import { Quadradinhos } from "../componentes/Quadradinhos";
-import { dinheiro, faixaDePontos } from "../lib/formato";
-import { ehApostada, emJogo, historicoDoJogador, quemEmbaralha, valorDoBolo } from "../lib/jogo";
+import { faixaDePontos } from "../lib/formato";
+import { emJogo, historicoDoJogador, quemEmbaralha } from "../lib/jogo";
+import { naipeDoJogador } from "../lib/naipes";
 import type { Participante, Partida } from "../tipos";
 
-export function Mesa({ partida, nomeDe, onRegistrar, onCorrigir, onTrocarVez, onAdicionar, onReordenar, onDescartar }: {
+export function Mesa({ partida, nomeDe, onRegistrar, onTrocarVez, onReordenar }: {
   partida: Partida; nomeDe: (id: string) => string;
-  onRegistrar: () => void; onCorrigir: () => void; onTrocarVez: () => void; onAdicionar: () => void;
-  onReordenar: (ids: string[]) => void; onDescartar: () => void;
+  onRegistrar: () => void; onTrocarVez: () => void; onReordenar: (ids: string[]) => void;
 }) {
   const [abertos, setAbertos] = useState<Record<string, boolean>>({});
 
@@ -25,45 +26,25 @@ export function Mesa({ partida, nomeDe, onRegistrar, onCorrigir, onTrocarVez, on
 
   return (
     <div className="min-h-full flex flex-col">
-      <div className="bg-stone-900 px-4 pb-4">
-        <div className="flex items-baseline justify-between mb-2">
-          <p className="text-lg font-extrabold text-white">Rodada {feitas + 1}</p>
-          <p className="text-[13px] text-white/60">
-            {ehApostada(partida) ? `${dinheiro(partida.betValue)} cada · bolo ${dinheiro(valorDoBolo(partida))}` : "Sem aposta"}
-          </p>
-        </div>
+      <div className="flex-1 px-4 pt-2 pb-2 space-y-3.5">
         <Quadradinhos feitas={feitas} />
         {vez && (
-          <button onClick={onTrocarVez} className="mt-3 w-full bg-white/10 rounded-xl pl-3 pr-4 h-12 flex items-center gap-2.5 text-left">
-            <Shuffle size={18} className="text-amber-400 flex-shrink-0" />
-            <span className="flex-1 min-w-0 truncate text-sm text-white/70">Embaralha: <strong className="text-white text-base">{nomeDe(vez)}</strong></span>
-            <span className="text-[13px] font-bold text-white/70">Trocar</span>
+          <button onClick={onTrocarVez} className="vidro w-full rounded-full pl-4 pr-5 min-h-14 flex items-center gap-3 max-[350px]:gap-2 text-left text-xl max-[350px]:text-lg">
+            <Shuffle size={25} className="flex-shrink-0" />
+            <span className="flex-1 min-w-0 truncate">Embaralha: <strong className="font-bold">{nomeDe(vez)}</strong></span>
+            <span className="text-lg font-bold underline underline-offset-4">Trocar</span>
           </button>
         )}
-      </div>
-
-      <div className="flex-1 px-4 pt-3 pb-4">
-        <p className="text-xs text-stone-500 mb-2 px-1">Segure um nome e arraste para mudar a ordem na mesa.</p>
         <ListaArrastavel ids={ativos.map((p) => p.playerId)} nomeDe={nomeDe} onReordenar={onReordenar}>
           {(id, alca) => linha(ativos.find((p) => p.playerId === id)!, alca)}
         </ListaArrastavel>
-
         {eliminados.length > 0 && (
-          <div className="pt-3 mt-3 border-t border-dashed border-stone-300 space-y-1.5">
-            <p className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">Eliminados</p>
-            {eliminados.map((p) => <div key={p.playerId}>{linha(p)}</div>)}
-          </div>
+          <div className="space-y-2">{eliminados.map((p) => <div key={p.playerId}>{linha(p)}</div>)}</div>
         )}
-
-        <div className="pt-3 text-[13px] font-semibold text-stone-600">
-          {feitas > 0 && <button onClick={onCorrigir} className="w-full py-3">Corrigir rodada {feitas}</button>}
-          <button onClick={onAdicionar} className="w-full py-3">+ Adicionar jogador</button>
-          <button onClick={onDescartar} className="w-full py-3 text-stone-500">Descartar e iniciar nova partida</button>
-        </div>
       </div>
 
-      <div className="sticky bottom-0 z-[5] bg-stone-100 border-t border-stone-200 px-4 pt-3 base-segura">
-        <button onClick={onRegistrar} className="w-full bg-red-600 text-white font-extrabold py-4 rounded-2xl">Registrar rodada {feitas + 1}</button>
+      <div className="sticky bottom-0 z-[5] rodape-feltro px-4 pt-6 base-segura">
+        <button onClick={onRegistrar} className="principal">Registrar rodada {feitas + 1}</button>
       </div>
     </div>
   );
@@ -76,31 +57,30 @@ function Linha({ partida, p, nome, alca, embaralha, aberto, onAbrir }: {
   const fora = p.eliminated;
   const historico = aberto ? historicoDoJogador(partida, p.playerId) : [];
   return (
-    <div className={`bg-white rounded-lg shadow-sm overflow-hidden ${fora ? "opacity-70" : ""}`}>
+    <div className={`rounded-2xl ${fora ? "bg-white/75 text-[#3c3f45]" : "carta"}`}>
       <div className="flex items-stretch">
-        <div className={`w-[5px] flex-shrink-0 ${fora ? "bg-stone-300" : faixa.faixa}`} />
         {alca}
-        <button onClick={onAbrir} aria-expanded={aberto} className={`flex-1 min-w-0 flex items-center gap-2 py-2.5 pr-3 text-left ${alca ? "" : "pl-4"}`}>
+        <button onClick={onAbrir} aria-expanded={aberto} className={`flex-1 min-w-0 flex items-center gap-3 pr-4 text-left ${fora ? "min-h-16 pl-4" : "min-h-[74px]"}`}>
+          {!fora && <Naipe tipo={naipeDoJogador(partida, p.playerId)} tamanho={26} />}
           <span className="flex-1 min-w-0">
-            <span className="flex items-center gap-1.5">
-              <span className={`text-[15px] font-bold truncate ${fora ? "text-stone-500 line-through" : "text-stone-900"}`}>{nome}</span>
-              {embaralha && <Shuffle size={15} className="text-amber-600 flex-shrink-0" aria-label="embaralha" />}
+            <span className="flex items-center gap-2">
+              <span className={`text-[23px] leading-tight font-bold truncate ${fora ? "line-through decoration-[3px] decoration-marca" : ""}`}>{nome}</span>
+              {embaralha && <Shuffle size={21} className="flex-shrink-0" aria-label="embaralha" />}
             </span>
-            <span className={`block text-xs font-semibold ${fora ? "text-stone-500" : faixa.texto}`}>
-              {fora ? "Eliminado" : faixa.rotulo}{p.lateEntry && <span className="text-stone-500 font-medium"> · entrada tardia</span>}
+            <span className={`block text-lg leading-tight font-semibold ${fora ? "" : faixa.texto}`}>
+              {fora ? "Eliminado" : faixa.rotulo}{p.lateEntry && <span className="text-apoio font-medium">, entrou depois</span>}
             </span>
           </span>
-          <span className={`text-[28px] font-extrabold tabular-nums leading-none ${fora ? "text-stone-500" : faixa.texto}`}>{p.score}</span>
-          <ChevronDown size={16} className={`text-stone-400 flex-shrink-0 ${aberto ? "rotate-180" : ""}`} />
+          <span className={`font-extrabold tabular-nums leading-none ${fora ? "text-[32px]" : `text-[40px] ${faixa.texto}`}`}>{p.score}</span>
         </button>
       </div>
       {aberto && (
-        <div className="px-4 py-2.5 border-t border-stone-100 space-y-1">
-          {historico.length === 0 && <p className="text-xs text-stone-500">Ainda sem rodadas registradas.</p>}
+        <div className={`pr-5 pb-3.5 text-[19px] ${fora ? "pl-4" : "pl-11"}`}>
+          {historico.length === 0 && <p className="text-apoio">Ainda sem rodadas registradas.</p>}
           {historico.map((h) => (
-            <div key={h.numero} className="flex justify-between text-xs">
-              <span className="text-stone-600">Rodada {h.numero}</span>
-              <span className={`font-bold tabular-nums ${h.bateu ? "text-green-700" : "text-stone-700"}`}>{h.bateu ? "Bateu" : `+${h.pontos} pts`}</span>
+            <div key={h.numero} className="flex justify-between py-1">
+              <span>Rodada {h.numero}</span>
+              <span className={`font-bold tabular-nums ${h.bateu ? "text-ganho" : ""}`}>{h.bateu ? "Bateu" : `+${h.pontos}`}</span>
             </div>
           ))}
         </div>

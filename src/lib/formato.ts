@@ -8,11 +8,6 @@ export function lerValor(texto: string): number | null {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
 }
 
-export function iniciais(nome: string): string {
-  const [a, b] = nome.trim().split(/\s+/);
-  return ((a?.[0] ?? "?") + (b?.[0] ?? "")).toUpperCase();
-}
-
 export function diaPorExtenso(ts: number): string {
   const d = new Date(ts);
   const ontem = new Date();
@@ -27,8 +22,8 @@ export function hora(ts: number): string {
 }
 
 export function faixaDePontos(pontos: number) {
-  if (pontos >= 90) return { texto: "text-red-600", faixa: "bg-red-600", rotulo: "⚠ Perigo!" };
-  if (pontos >= 75) return { texto: "text-orange-600", faixa: "bg-orange-600", rotulo: "▲ Atenção" };
-  if (pontos >= 60) return { texto: "text-amber-600", faixa: "bg-amber-600", rotulo: "• Cuidado" };
-  return { texto: "text-green-700", faixa: "bg-green-600", rotulo: "✓ Seguro" };
+  if (pontos >= 90) return { texto: "text-[#c40a12]", rotulo: "Perigo!" };
+  if (pontos >= 75) return { texto: "text-[#a84300]", rotulo: "Atenção" };
+  if (pontos >= 60) return { texto: "text-[#7d5200]", rotulo: "Cuidado" };
+  return { texto: "text-ganho", rotulo: "Seguro" };
 }

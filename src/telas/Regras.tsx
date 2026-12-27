@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, ChevronUp, HelpCircle } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import mesaImg from "../assets/monte-reduzido.jpg";
@@ -10,19 +10,19 @@ import { FAQ, REGRAS } from "../conteudo/textos";
 const imagens: Record<string, string> = { "mesa-montada": mesaImg, Coringa: coringaImg, Trinca: trincaImg };
 
 const componentes: Components = {
-  h1: ({ children }) => <h1 className="text-lg font-extrabold text-stone-900 mt-4 mb-2">{children}</h1>,
-  h2: ({ children }) => <h2 className="text-base font-extrabold text-stone-900 mt-4 mb-2">{children}</h2>,
-  h3: ({ children }) => <h3 className="text-sm font-bold text-stone-900 mt-3 mb-1">{children}</h3>,
-  p: ({ children }) => <p className="text-sm text-stone-600 leading-relaxed mb-2">{children}</p>,
-  strong: ({ children }) => <strong className="font-bold text-stone-900">{children}</strong>,
-  ul: ({ children }) => <ul className="list-disc pl-5 text-sm text-stone-600 space-y-1 mb-2">{children}</ul>,
-  ol: ({ children }) => <ol className="list-decimal pl-5 text-sm text-stone-600 space-y-1 mb-2">{children}</ol>,
-  blockquote: ({ children }) => <blockquote className="border-l-4 border-stone-200 pl-3 italic text-stone-500 text-xs my-3">{children}</blockquote>,
-  hr: () => <hr className="border-stone-200 my-4" />,
-  table: ({ children }) => <table className="w-full text-xs border-collapse mb-3">{children}</table>,
-  th: ({ children }) => <th className="border-b border-stone-200 text-left font-bold text-stone-700 py-1.5 px-2">{children}</th>,
-  td: ({ children }) => <td className="border-b border-stone-100 text-stone-600 py-1.5 px-2">{children}</td>,
-  img: ({ src, alt }) => <img src={imagens[String(src)] ?? src} alt={alt} loading="lazy" className="w-full rounded-lg my-2" />,
+  h1: ({ children }) => <h1 className="text-2xl leading-tight font-extrabold mb-2">{children}</h1>,
+  h2: ({ children }) => <h2 className="text-[23px] leading-tight font-extrabold mt-5 mb-2">{children}</h2>,
+  h3: ({ children }) => <h3 className="text-xl font-bold mt-4 mb-1">{children}</h3>,
+  p: ({ children }) => <p className="text-[19px] leading-normal mb-2.5">{children}</p>,
+  strong: ({ children }) => <strong className="font-bold">{children}</strong>,
+  ul: ({ children }) => <ul className="list-disc pl-6 text-[19px] leading-normal space-y-1.5 mb-2.5">{children}</ul>,
+  ol: ({ children }) => <ol className="list-decimal pl-6 text-[19px] leading-normal space-y-1.5 mb-2.5">{children}</ol>,
+  blockquote: ({ children }) => <blockquote className="bg-[#eef4f0] rounded-2xl px-4 pt-3 pb-1 my-3">{children}</blockquote>,
+  hr: () => <hr className="border-linha my-5" />,
+  table: ({ children }) => <table className="w-full text-lg border-collapse mb-3">{children}</table>,
+  th: ({ children }) => <th className="border-b-2 border-linha text-left font-bold py-2 pr-2">{children}</th>,
+  td: ({ children }) => <td className="border-b border-linha py-2 pr-2 align-top">{children}</td>,
+  img: ({ src, alt }) => <img src={imagens[String(src)] ?? src} alt={alt} loading="lazy" className="w-full rounded-2xl my-3" />,
 };
 
 const Texto = ({ children }: { children: string }) => (
@@ -31,13 +31,9 @@ const Texto = ({ children }: { children: string }) => (
 
 export function Regras({ onFaq }: { onFaq: () => void }) {
   return (
-    <div className="p-4 space-y-3">
-      <button onClick={onFaq} className="w-full bg-white text-stone-900 rounded-2xl px-5 py-4 flex items-center gap-3.5 shadow-sm border border-stone-200">
-        <span className="w-10 h-10 rounded-xl bg-stone-100 flex items-center justify-center flex-shrink-0"><HelpCircle size={20} className="text-stone-700" /></span>
-        <span className="font-extrabold text-[16px] flex-1 text-left">Perguntas Frequentes</span>
-        <ChevronRight size={20} className="text-stone-300" />
-      </button>
-      <div className="bg-white rounded-xl p-4 shadow-sm"><Texto>{REGRAS}</Texto></div>
+    <div className="px-4 pt-3 base-segura space-y-3.5">
+      <button onClick={onFaq} className="vidro secundario !justify-between pl-6"><span>Perguntas frequentes</span><ChevronRight size={24} /></button>
+      <div className="carta rounded-3xl px-5 py-5"><Texto>{REGRAS}</Texto></div>
     </div>
   );
 }
@@ -59,25 +55,25 @@ const SECOES = lerFaq(FAQ);
 export function Faq() {
   const [aberta, setAberta] = useState<string | null>(null);
   return (
-    <div className="p-4 space-y-4">
+    <div className="px-4 pt-1 base-segura">
       {SECOES.map((s) => (
-        <div key={s.titulo}>
-          <p className="text-xs font-bold text-stone-600 uppercase tracking-wider mb-2 px-1">{s.titulo}</p>
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden divide-y divide-stone-100">
+        <section key={s.titulo} className="pb-3">
+          <h2 className="text-[21px] font-extrabold py-2.5">{s.titulo}</h2>
+          <div className="space-y-2.5">
             {s.itens.map((item) => {
               const sim = aberta === item.pergunta;
               return (
-                <div key={item.pergunta}>
-                  <button onClick={() => setAberta(sim ? null : item.pergunta)} aria-expanded={sim} className="w-full flex items-start justify-between px-4 py-3.5 text-left gap-2">
-                    <span className="text-sm font-semibold text-stone-900 flex-1">{item.pergunta}</span>
-                    {sim ? <ChevronUp size={16} className="text-stone-500 mt-0.5" /> : <ChevronDown size={16} className="text-stone-500 mt-0.5" />}
+                <div key={item.pergunta} className="carta rounded-[18px]">
+                  <button onClick={() => setAberta(sim ? null : item.pergunta)} aria-expanded={sim} className="w-full min-h-[68px] flex items-center gap-2.5 pl-[18px] pr-3.5 py-3 text-left">
+                    <span className="flex-1 text-xl leading-tight font-bold">{item.pergunta}</span>
+                    {sim ? <ChevronUp size={24} className="flex-shrink-0" /> : <ChevronDown size={24} className="flex-shrink-0" />}
                   </button>
-                  {sim && <div className="px-4 pb-4"><Texto>{item.resposta}</Texto></div>}
+                  {sim && <div className="px-[18px] pb-3"><Texto>{item.resposta}</Texto></div>}
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
       ))}
     </div>
   );

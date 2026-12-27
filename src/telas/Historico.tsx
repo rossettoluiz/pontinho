@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Trophy } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { Abas } from "../componentes/Painel";
 import { diaPorExtenso, dinheiro, hora } from "../lib/formato";
 import { ehApostada, valorDoBolo } from "../lib/jogo";
 import type { Acerto, Partida } from "../tipos";
@@ -16,68 +17,71 @@ export function Historico({ partidas, acertos, nomeDe }: { partidas: Partida[]; 
   });
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex gap-2">
-        {(["partidas", "acertos"] as const).map((a) => (
-          <button key={a} onClick={() => setAba(a)} aria-pressed={aba === a}
-            className={`flex-1 py-2.5 rounded-lg text-sm font-bold capitalize ${aba === a ? "bg-red-600 text-white" : "bg-white text-stone-600 shadow-sm"}`}>{a}</button>
-        ))}
-      </div>
+    <div className="px-4 pt-3 base-segura">
+      <Abas className="vidro mb-3" opcoes={[{ valor: "partidas", texto: "Partidas" }, { valor: "acertos", texto: "Acertos" }]} atual={aba} onMudar={setAba} />
 
       {aba === "partidas" && (
-        <div className="space-y-3">
-          {porDia.size === 0 && <p className="text-sm text-stone-500 text-center py-6">Nenhuma partida finalizada ainda.</p>}
+        <>
+          {porDia.size === 0 && <p className="text-xl text-center py-8">Nenhuma partida finalizada ainda.</p>}
           {[...porDia].map(([dia, lista], i) => {
-            const aberto = grupos[dia] ?? i === 0;
+            // Os dois dias mais recentes já vêm abertos.
+            const aberto = grupos[dia] ?? i < 2;
             return (
-              <div key={dia}>
-                <button onClick={() => setGrupos((g) => ({ ...g, [dia]: !aberto }))} aria-expanded={aberto} className="w-full flex items-center justify-between py-2.5">
-                  <span className="text-xs font-bold text-stone-600 uppercase tracking-wider">{dia} · {lista.length}</span>
-                  {aberto ? <ChevronUp size={15} className="text-stone-500" /> : <ChevronDown size={15} className="text-stone-500" />}
+              <section key={dia} className="pb-2">
+                <button onClick={() => setGrupos((g) => ({ ...g, [dia]: !aberto }))} aria-expanded={aberto} className="w-full min-h-12 flex items-center justify-between text-left">
+                  <span className="text-[21px] font-extrabold">{dia}</span>
+                  {aberto ? <ChevronUp size={24} /> : <ChevronDown size={24} />}
                 </button>
                 {aberto && (
                   <div className="space-y-2">
-                    {lista.map((m) => (
-                      <div key={m.id} className="bg-white rounded-xl p-3 shadow-sm">
-                        <button onClick={() => setAberta(aberta === m.id ? null : m.id)} aria-expanded={aberta === m.id} className="w-full flex items-center justify-between gap-2 text-left">
-                          <span className="min-w-0">
-                            <span className="block text-sm font-bold truncate"><Trophy size={14} className="inline text-red-600 mr-1" />{m.winnerId ? nomeDe(m.winnerId) : "Sem vencedor"}</span>
-                            <span className="block text-xs text-stone-500">{hora(m.endDate ?? m.date)} · {ehApostada(m) ? dinheiro(valorDoBolo(m)) : "Sem aposta"} · {m.participants.length} jogadores · {m.rounds.length} {m.rounds.length === 1 ? "rodada" : "rodadas"}</span>
-                          </span>
-                          {aberta === m.id ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                        </button>
-                        {aberta === m.id && (
-                          <div className="mt-3 pt-3 border-t border-stone-100 space-y-1">
-                            {[...m.participants].sort((a, b) => a.score - b.score).map((p) => (
-                              <div key={p.playerId} className="flex justify-between gap-3 text-xs">
-                                <span className={`truncate ${p.playerId === m.winnerId ? "text-red-600 font-bold" : "text-stone-600"}`}>{nomeDe(p.playerId)}</span>
-                                <span className="text-stone-500 whitespace-nowrap">{p.score} pts</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                    {lista.map((m) => <LinhaPartida key={m.id} m={m} nomeDe={nomeDe} aberta={aberta === m.id} onAbrir={() => setAberta(aberta === m.id ? null : m.id)} />)}
                   </div>
                 )}
-              </div>
+              </section>
             );
           })}
-        </div>
+        </>
       )}
 
       {aba === "acertos" && (
-        <div className="space-y-2">
-          {acertos.length === 0 && <p className="text-sm text-stone-500 text-center py-6">Nenhum acerto de contas realizado ainda.</p>}
+        <div className="space-y-2.5 pt-1">
+          {acertos.length === 0 && <p className="text-xl text-center py-8">Nenhum acerto de contas realizado ainda.</p>}
           {[...acertos].sort((a, b) => b.date - a.date).map((s) => (
-            <div key={s.id} className="bg-white rounded-xl p-3 shadow-sm">
-              <p className="text-xs text-stone-500 mb-2">{diaPorExtenso(s.date)} às {hora(s.date)}</p>
-              {s.transactions.length === 0 && <p className="text-sm text-stone-500">Nenhuma transferência necessária.</p>}
+            <div key={s.id} className="carta rounded-2xl px-[18px] py-3.5">
+              <p className="text-[19px] font-extrabold mb-1">{diaPorExtenso(s.date)} às {hora(s.date)}</p>
+              {s.transactions.length === 0 && <p className="text-lg">Nenhuma transferência necessária.</p>}
               {s.transactions.map((t, i) => (
-                <p key={i} className="text-sm text-stone-500">
-                  <span className="text-red-600 font-semibold">{nomeDe(t.from)}</span> paga <span className="text-green-700 font-bold">{dinheiro(t.amount)}</span> para <span className="font-semibold text-stone-900">{nomeDe(t.to)}</span>
+                <p key={i} className="flex items-start justify-between gap-3 text-lg leading-snug py-1">
+                  <span className="min-w-0 break-words"><strong className="font-bold">{nomeDe(t.from)}</strong> pagou para <strong className="font-bold">{nomeDe(t.to)}</strong></span>
+                  <strong className="font-bold tabular-nums whitespace-nowrap">{dinheiro(t.amount)}</strong>
                 </p>
               ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LinhaPartida({ m, nomeDe, aberta, onAbrir }: { m: Partida; nomeDe: (id: string) => string; aberta: boolean; onAbrir: () => void }) {
+  return (
+    <div className="carta rounded-2xl">
+      <button onClick={onAbrir} aria-expanded={aberta} className="w-full min-h-[74px] pl-[18px] pr-3 py-2 flex items-center gap-2 text-left">
+        <span className="flex-1 min-w-0">
+          <span className="block text-[21px] leading-tight font-bold break-words">{m.winnerId ? `${nomeDe(m.winnerId)} venceu` : "Sem vencedor"}</span>
+          <span className="block text-[17px] text-apoio">{hora(m.endDate ?? m.date)}, {m.rounds.length} {m.rounds.length === 1 ? "rodada" : "rodadas"}</span>
+        </span>
+        <span className="text-xl font-bold whitespace-nowrap">{ehApostada(m) ? dinheiro(valorDoBolo(m)) : "Sem aposta"}</span>
+        {aberta ? <ChevronUp size={22} className="flex-shrink-0" /> : <ChevronDown size={22} className="flex-shrink-0" />}
+      </button>
+      {aberta && (
+        <div className="px-[18px] pb-4 text-[19px]">
+          <p className="text-[17px] text-apoio border-t border-linha pt-2.5 pb-1">{m.participants.length} jogadores</p>
+          {[...m.participants].sort((a, b) => Number(b.playerId === m.winnerId) - Number(a.playerId === m.winnerId) || a.score - b.score).map((p) => (
+            <div key={p.playerId} className={`flex justify-between gap-3 py-1 ${p.playerId === m.winnerId ? "font-extrabold text-ganho" : ""}`}>
+              <span className="truncate">{nomeDe(p.playerId)}</span>
+              <span className="tabular-nums">{p.score}</span>
             </div>
           ))}
         </div>

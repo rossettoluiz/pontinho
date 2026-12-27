@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, ArrowDown, Delete, X } from "lucide-react";
+import { AlertCircle, ArrowDown, Check, Delete, X } from "lucide-react";
+import { FundoDeFeltro } from "../componentes/Naipe";
 import { LIMITE_PONTOS } from "../lib/jogo";
 import { guardarRascunho, lerRascunho, type Rascunho } from "../lib/armazenamento";
 
@@ -83,19 +84,21 @@ export function LancarRodada({ titulo, chave, linhas, inicial, onFechar, onSalva
     return () => window.removeEventListener("keydown", ouvir);
   }, []);
 
-  const botao = "h-12 rounded-xl font-extrabold text-xl active:bg-stone-300";
+  // As teclas encolhem um pouco em telas baixas, para sobrar espaço para os nomes.
+  const botao = "h-[clamp(46px,7dvh,58px)] rounded-[20px] font-bold text-[28px] border border-white shadow-[0_3px_8px_rgb(20_20_30/0.16)] active:bg-[#c9d0cc] flex items-center justify-center";
 
   return (
-    <div className="tela fixed inset-x-0 top-0 z-20 bg-stone-100 flex flex-col max-w-md mx-auto sem-selecao" role="dialog" aria-modal="true" aria-label={titulo}>
-      <div className="bg-stone-900 text-white flex items-center pl-4 pr-1 pb-2 topo-seguro flex-shrink-0">
-        <div className="flex-1">
-          <p className="font-extrabold">{titulo}</p>
-          <p className="text-xs text-white/60">Marque quem bateu e digite os pontos</p>
+    <div className="tela fixed inset-x-0 top-0 z-20 isolate overflow-hidden text-feltro-tinta flex flex-col max-w-md mx-auto sem-selecao" role="dialog" aria-modal="true" aria-label={titulo}>
+      <FundoDeFeltro />
+      <div className="flex items-center gap-3 px-4 pb-1.5 topo-seguro flex-shrink-0">
+        <button onClick={onFechar} aria-label="Fechar" className="vidro w-[52px] h-[52px] rounded-full flex items-center justify-center flex-shrink-0"><X size={25} /></button>
+        <div className="flex-1 min-w-0">
+          <p className="text-[25px] leading-tight font-extrabold">{titulo}</p>
+          <p className="text-[17px] leading-tight">Quem bateu e quantos pontos</p>
         </div>
-        <button onClick={onFechar} aria-label="Fechar" className="w-12 h-12 flex items-center justify-center"><X size={22} /></button>
       </div>
 
-      <div ref={lista} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-2 space-y-1.5">
+      <div ref={lista} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-2 space-y-1.5">
         {linhas.map((l) => {
           const bateu = r.bateuId === l.id;
           const valor = r.valores[l.id] ?? "";
@@ -104,19 +107,21 @@ export function LancarRodada({ titulo, chave, linhas, inicial, onFechar, onSalva
           const emFoco = foco === l.id;
           return (
             <div key={l.id} data-linha={l.id}
-              className={`flex items-center gap-2 rounded-xl border-2 bg-white pl-3 pr-1.5 h-[52px] ${emFoco ? "border-red-600" : "border-transparent"}`}>
+              className={`carta flex items-center gap-2 rounded-[18px] border-[3px] pl-3 pr-1 h-[60px] ${emFoco ? "border-marca" : "border-transparent"}`}>
               <button onClick={() => setFoco(l.id)} className="flex-1 min-w-0 h-full text-left">
-                <span className="block text-[15px] leading-tight font-bold text-stone-900 truncate">{l.nome}</span>
-                <span className={`block text-xs tabular-nums ${estoura ? "text-red-600 font-bold" : "text-stone-500"}`}>
-                  {valor && !bateu ? `${l.antes} → ${depois}${estoura ? " · estoura" : ""}` : `${l.antes} pts`}
+                <span className="block text-[21px] leading-tight font-bold truncate">{l.nome}</span>
+                <span className={`block text-[17px] leading-tight tabular-nums whitespace-nowrap ${estoura ? "text-alerta font-bold" : "text-apoio"}`}>
+                  {bateu ? `fica com ${l.antes}` : !valor ? `tem ${l.antes}` : (
+                    <><span className={estoura ? "max-[379px]:hidden" : ""}>{l.antes} + {Number(valor)} </span>= {depois}{estoura && ", estoura"}</>
+                  )}
                 </span>
               </button>
               <button onClick={() => marcarBateu(l.id)} aria-pressed={bateu}
-                className={`h-10 px-3.5 rounded-lg text-[13px] font-bold border-2 ${bateu ? "bg-green-600 border-green-600 text-white" : "border-stone-200 text-stone-600"}`}>
-                Bateu
+                className={`h-[46px] px-3 rounded-full text-lg font-bold border-2 flex items-center gap-1 flex-shrink-0 ${bateu ? "bg-tinta border-tinta text-white" : "border-[#7b8088]"}`}>
+                {bateu && <Check size={18} strokeWidth={3.5} />}Bateu
               </button>
               <button onClick={() => setFoco(l.id)} aria-label={`Pontos de ${l.nome}: ${bateu ? 0 : valor || "vazio"}`} data-valor={l.id}
-                className={`w-14 h-10 rounded-lg text-lg font-extrabold tabular-nums ${bateu ? "bg-green-50 text-green-700" : valor ? "bg-stone-100 text-stone-900" : "bg-stone-100 text-stone-400"}`}>
+                className={"w-[58px] self-stretch text-[30px] font-extrabold tabular-nums flex-shrink-0"}>
                 {bateu ? "0" : valor || "–"}
               </button>
             </div>
@@ -124,23 +129,25 @@ export function LancarRodada({ titulo, chave, linhas, inicial, onFechar, onSalva
         })}
       </div>
 
-      <div className="bg-white border-t border-stone-200 px-3 pt-2 base-segura flex-shrink-0">
+      <div className="px-2.5 base-segura flex-shrink-0">
+        <div className="vidro rounded-[34px] p-2.5">
         {aviso && (
-          <p role="alert" className="flex items-center gap-2 text-red-700 text-sm font-semibold pb-2">
-            <AlertCircle size={16} className="flex-shrink-0" /> {aviso}
+          <p role="alert" className="flex items-center gap-2 text-alerta text-lg leading-snug font-semibold px-2 pb-2">
+            <AlertCircle size={22} className="flex-shrink-0" /> {aviso}
           </p>
         )}
-        <div className="grid grid-cols-4 gap-1.5 mb-2" data-teclado>
+        <div className="grid grid-cols-4 gap-2 mb-2.5" data-teclado>
           {["1", "2", "3", "apagar", "4", "5", "6", "avancar", "7", "8", "9", "0"].map((t) =>
             t === "apagar" ? (
-              <button key={t} onClick={apagar} aria-label="Apagar" className={`${botao} bg-stone-200 flex items-center justify-center`}><Delete size={22} /></button>
+              <button key={t} onClick={apagar} aria-label="Apagar" className={`${botao} bg-[#dde2df]`}><Delete size={28} /></button>
             ) : t === "avancar" ? (
-              <button key={t} onClick={avancar} aria-label="Próximo jogador" className={`${botao} bg-stone-200 flex items-center justify-center`}><ArrowDown size={22} /></button>
+              <button key={t} onClick={avancar} aria-label="Próximo jogador" className={`${botao} bg-[#dde2df]`}><ArrowDown size={28} /></button>
             ) : (
-              <button key={t} onClick={() => digitar(t)} className={`${botao} bg-stone-100 text-stone-900`}>{t}</button>
+              <button key={t} onClick={() => digitar(t)} className={`${botao} bg-white`}>{t}</button>
             ))}
         </div>
-        <button onClick={salvar} className="w-full bg-red-600 text-white font-extrabold py-3.5 rounded-2xl">Salvar rodada</button>
+        <button onClick={salvar} className="principal !min-h-16">Salvar rodada</button>
+        </div>
       </div>
     </div>
   );

@@ -1,26 +1,94 @@
 @import "tailwindcss";
 
-html, body, #root { height: 100%; }
-body {
-  margin: 0;
-  background: #1c1917;
-  overscroll-behavior: none;
-  -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
+/* A fonte vem junto com o app: funciona sem internet. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("./assets/fontes/bricolage-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
 }
 
-/* Sem zoom por toque duplo: a resposta ao toque fica imediata. */
-button, input, label { touch-action: manipulation; }
-button { cursor: pointer; }
+/* Telas baixas, como celular com a barra do navegador aberta. */
+@custom-variant baixa (@media (max-height: 740px));
 
-/* Abaixo de 16px o iPhone dá zoom sozinho ao tocar no campo. */
-input { font-size: 16px !important; }
+/* Cores e letra do app. Para mudar o verde da mesa, basta trocar --color-feltro. */
+@theme {
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-feltro: #589d77;
+  --color-feltro-claro: #68ab86;
+  --color-feltro-tinta: #06200f;
+  --color-tinta: #17181b;
+  --color-apoio: #4a4d54;
+  --color-linha: #d3d8d5;
+  --color-marca: #d20f17;
+  --color-alerta: #b01018;
+  --color-ganho: #136c42;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--color-feltro);
+    color: var(--color-tinta);
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Sem zoom por toque duplo: a resposta ao toque fica imediata. */
+  button, input, label { touch-action: manipulation; }
+  button { cursor: pointer; }
+  /* Abaixo de 16px o iPhone dá zoom sozinho ao tocar no campo. Nunca usar menos que isso. */
+  input { font-size: 20px; }
+  input::placeholder { color: #5b6067; opacity: 1; }
+  :focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 2px; }
+}
+
+@layer components {
+  /* Vidro: só em botões, menus e teclado. As linhas dos jogadores ficam em branco sólido, para ler bem. */
+  .vidro {
+    color: var(--color-tinta);
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.88), rgb(255 255 255 / 0.7));
+    border: 1px solid rgb(255 255 255 / 0.95);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: inset 0 2px 1px #fff, inset 0 -1px 2px rgb(0 0 0 / 0.08), 0 8px 20px rgb(30 30 40 / 0.1);
+  }
+  .carta { background: #fff; color: var(--color-tinta); box-shadow: 0 5px 12px rgb(0 60 30 / 0.24); }
+
+  .principal {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; min-height: 68px; padding: 8px 20px; border-radius: 36px;
+    font-size: 23px; line-height: 1.15; font-weight: 800; color: #fff;
+    background: linear-gradient(180deg, #dc222a, #c00c14);
+    border: 1px solid rgb(255 255 255 / 0.55);
+    box-shadow: inset 0 2px 1px rgb(255 255 255 / 0.5), inset 0 -2px 3px rgb(90 0 0 / 0.3), 0 10px 22px rgb(80 10 16 / 0.26);
+  }
+  .principal:active { background: #ab0a11; }
+  .principal:disabled { background: #d9dedb; color: #50565a; border-color: transparent; box-shadow: none; }
+
+  .secundario {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; min-height: 58px; padding: 6px 18px; border-radius: 30px;
+    font-size: 20px; line-height: 1.2; font-weight: 700;
+  }
+  .suave { background: #e4e8e5; color: var(--color-tinta); }
+
+  .campo {
+    width: 100%; height: 52px; padding: 0 14px; border-radius: 16px;
+    border: 2px solid #7b8088; background: #fff; color: var(--color-tinta); font-weight: 500; outline: none;
+  }
+  .campo:focus { border-color: var(--color-marca); }
+}
 
 /* Altura da área realmente visível, descontando a barra do navegador. */
 .tela { height: 100vh; height: 100dvh; }
 
-.topo-seguro { padding-top: max(0.5rem, env(safe-area-inset-top)); }
-.base-segura { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.topo-seguro { padding-top: max(1rem, env(safe-area-inset-top)); }
+.base-segura { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+
+/* Rodapé fixo: a lista some atrás dele aos poucos. */
+.rodape-feltro { background: linear-gradient(to top, var(--color-feltro) 75%, transparent); }
 
 .sem-selecao { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
@@ -34,3 +102,6 @@ input { font-size: 16px !important; }
 .tremer { animation: pontinho-shake 0.4s; }
 .subir { animation: pontinho-slideup 0.2s cubic-bezier(0.32, 0.72, 0, 1); }
 @media (prefers-reduced-motion: reduce) { .tremer, .subir { animation: none; } }
+@media (prefers-reduced-transparency: reduce) {
+  .vidro { background: #eef4f0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

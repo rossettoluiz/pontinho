@@ -1,29 +1,31 @@
-import { ArrowRightLeft } from "lucide-react";
 import { dinheiro } from "../lib/formato";
 import type { Saldo } from "../tipos";
 
 export function Financeiro({ saldos, nomeDe, onAcertar }: { saldos: Saldo[]; nomeDe: (id: string) => string; onAcertar: () => void }) {
   const ordenados = [...saldos].sort((a, b) => b.amount - a.amount);
   return (
-    <div className="p-4 space-y-4">
-      {ordenados.length === 0 && <p className="text-sm text-stone-500 text-center py-6">Tudo certo: não há saldos pendentes.</p>}
-      <div className="space-y-2">
+    <div className="min-h-full flex flex-col">
+      <div className="flex-1 px-4 pt-3 pb-4 space-y-2">
+        {ordenados.length === 0 && <p className="text-xl text-center py-8">Tudo certo: não há saldos pendentes.</p>}
         {ordenados.map((s) => {
           const zero = Math.abs(s.amount) < 0.005;
+          const recebe = s.amount > 0;
           return (
-            <div key={s.playerId} className="flex items-center justify-between gap-3 bg-white rounded-xl p-3 shadow-sm">
-              <span className="text-sm font-bold truncate">{nomeDe(s.playerId)}</span>
-              <span className={`font-extrabold text-sm tabular-nums whitespace-nowrap ${zero ? "text-stone-500" : s.amount > 0 ? "text-green-700" : "text-red-600"}`}>
-                {!zero && s.amount > 0 ? "+" : ""}{dinheiro(s.amount)}
+            <div key={s.playerId} className="carta flex items-center justify-between gap-3 rounded-2xl px-[18px] py-2 min-h-16">
+              <span className="text-[22px] font-bold truncate">{nomeDe(s.playerId)}</span>
+              <span className="text-right leading-tight">
+                <span className={`block text-2xl leading-tight font-extrabold tabular-nums whitespace-nowrap ${zero ? "" : recebe ? "text-ganho" : "text-alerta"}`}>{dinheiro(zero ? 0 : Math.abs(s.amount))}</span>
+                <span className="block text-[17px] font-semibold text-apoio">{zero ? "em dia" : recebe ? "recebe" : "paga"}</span>
               </span>
             </div>
           );
         })}
       </div>
-      <button onClick={onAcertar} disabled={ordenados.length === 0}
-        className="w-full bg-red-600 disabled:bg-stone-300 disabled:text-stone-500 text-white font-extrabold py-3.5 rounded-2xl flex items-center justify-center gap-2">
-        <ArrowRightLeft size={18} /> Acertar contas
-      </button>
+      {ordenados.length > 0 && (
+        <div className="sticky bottom-0 rodape-feltro px-4 pt-6 base-segura">
+          <button onClick={onAcertar} className="principal">Acertar contas</button>
+        </div>
+      )}
     </div>
   );
 }

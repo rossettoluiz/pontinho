@@ -143,7 +143,7 @@ export function ListaArrastavel({ ids, nomeDe, onReordenar, children }: {
   return (
     <div
       ref={caixa}
-      className="space-y-1.5 sem-selecao"
+      className="space-y-2 sem-selecao"
       onContextMenu={(e) => e.preventDefault()}
       onClickCapture={(e) => { if (g.current.soltouAgora) { e.stopPropagation(); e.preventDefault(); } }}
     >
@@ -153,9 +153,9 @@ export function ListaArrastavel({ ids, nomeDe, onReordenar, children }: {
           <button
             type="button" data-alca aria-label={`Mover ${nomeDe(id)}. Use as setas para cima e para baixo.`}
             onKeyDown={(e) => aoTeclar(e, id)} style={{ touchAction: "none" }}
-            className="flex items-center justify-center w-11 self-stretch text-stone-400 flex-shrink-0 cursor-grab"
+            className="flex items-center justify-center w-11 self-stretch text-[#6f757d] flex-shrink-0 cursor-grab"
           >
-            <GripVertical size={20} />
+            <GripVertical size={22} />
           </button>
         );
         return (
@@ -164,7 +164,7 @@ export function ListaArrastavel({ ids, nomeDe, onReordenar, children }: {
             ref={(el) => { if (el) itens.current.set(id, el); else itens.current.delete(id); }}
             onPointerDown={(e) => aoTocar(e, id)}
             style={este ? undefined : { transform: afastamento(i), transition: arrasto ? "transform 0.15s" : undefined }}
-            className={este ? "relative z-10 shadow-xl rounded-xl" : ""}
+            className={este ? "relative z-10 shadow-xl rounded-2xl" : ""}
           >
             {children(id, alca, este)}
           </div>
